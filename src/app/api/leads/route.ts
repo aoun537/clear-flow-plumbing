@@ -2,18 +2,28 @@ import { NextResponse } from "next/server";
 import { leadSubmissionSchema } from "@/lib/validators";
 import { isRateLimited } from "@/lib/rate-limit";
 import { sendLeadNotification } from "@/lib/resend";
+import { businessConfig } from "@/config/business";
 
 /** Always run this fresh — it must never be statically cached. */
 export const dynamic = "force-dynamic";
+
+const PHONE = businessConfig.contact.phone.display;
+
+/** Submissions allowed per IP per hour. Spam protection without blocking a
+ *  genuine customer who resends after a typo. */
+const MAX_PER_HOUR = 5;
 
 export async function POST(request: Request) {
   try {
     const forwarded = request.headers.get("x-forwarded-for");
     const ip = forwarded ? forwarded.split(",")[0].trim() : "unknown";
 
-    if (isRateLimited(ip, 3, 60 * 60 * 1000)) {
+    if (isRateLimited(ip, MAX_PER_HOUR, 60 * 60 * 1000)) {
       return NextResponse.json(
-        { error: "Too many submissions. Please call us instead." },
+        {
+          error: `You've already sent several requests. Please call us on ${PHONE}.`,
+          code: "rate_limited",
+        },
         { status: 429 }
       );
     }
@@ -45,18 +55,26 @@ export async function POST(request: Request) {
     const result = await sendLeadNotification(lead);
 
     if (!result.success) {
-      // Don't leak configuration state to the client, but do tell them the
-      // submission didn't land so they can phone instead of assuming it worked.
+      // Never claim success we didn't get — the customer needs to know their
+      // message didn't land. `code` is a stable, non-sensitive hint: it says
+      // WHICH failure occurred without leaking keys or config values.
       return NextResponse.json(
-        { error: "We couldn't send your request. Please call us directly." },
+        {
+          error: `We couldn't send your request. Please call us on ${PHONE}.`,
+          code: result.reason, // "not_configured" | "send_failed"
+        },
         { status: 502 }
       );
     }
 
     return NextResponse.json({ ok: true }, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error("[api/leads] unhandled:", err);
     return NextResponse.json(
-      { error: "Something went wrong. Please call us directly." },
+      {
+        error: `Something went wrong. Please call us on ${PHONE}.`,
+        code: "server_error",
+      },
       { status: 500 }
     );
   }
