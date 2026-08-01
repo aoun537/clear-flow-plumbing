@@ -1,0 +1,197 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------------------------------------------------
+   BRAND THEME — single source of truth for colour.
+
+   This site runs a DARK theme. The page background and its subtle starfield
+   are applied once on <body>; sections are transparent so the texture runs
+   unbroken from the hero to the footer.
+
+   Values are HSL *channels* (no hsl() wrapper) so Tailwind can apply opacity
+   modifiers like `bg-brand/20`.
+
+   To convert a hex brand colour: search "hex to hsl", then drop the wrapper.
+   e.g. #06B6D4 -> hsl(187, 94%, 43%) -> 187 94% 43%
+   --------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    /* --- brand palette (edit these) --- */
+    --brand: 187 94% 43%;              /* primary accent  #06B6D4 */
+    --brand-dark: 187 94% 33%;         /* hover / pressed */
+    --brand-foreground: 222 47% 8%;    /* text ON the brand colour */
+    --emergency: 0 84% 60%;            /* urgent CTA      #EF4444 */
+
+    /* --- dark theme surfaces — one uniform blue across every section ---
+       The third value is lightness: lower = darker. Keep `card` roughly
+       6 points above `surface` so cards still read as raised. */
+    --surface: 214 60% 9%;             /* page background — deep blue */
+    --ink: 214 66% 5%;                 /* deepest band (overlays, mobile menu) */
+    --card: 214 46% 15%;               /* raised card surface */
+    --fg: 210 30% 97%;                 /* primary text */
+
+    /* --- derived semantic tokens (usually leave alone) --- */
+    --background: 222 39% 12%;
+    --foreground: var(--fg);
+    --card-foreground: var(--fg);
+    --popover: 222 39% 12%;
+    --popover-foreground: var(--fg);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
+    --secondary: 222 30% 18%;
+    --secondary-foreground: var(--fg);
+    --muted: 222 30% 18%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 222 30% 18%;
+    --accent-foreground: var(--fg);
+    --destructive: var(--emergency);
+    --destructive-foreground: 0 0% 98%;
+    --border: 222 25% 22%;
+    --input: 222 25% 24%;
+    --ring: var(--brand);
+    --radius: 0.75rem;
+
+    /* Shadow hue. Black on dark surfaces; a soft slate inside light sections
+       so cards lift without looking smudged. */
+    --shadow: 0 0% 0%;
+
+    /* Tells the browser this page is already dark. Without it, Chrome's
+       "Auto Dark Mode for Web Contents" applies its own inversion on top and
+       the site renders as washed-out greyscale. It also makes native
+       scrollbars, <select> popups and date pickers render dark. */
+    color-scheme: dark;
+  }
+
+  /* ---------------------------------------------------------------------
+     LIGHT SECTIONS
+     Add `section-light` to any <section> to flip it to a white band.
+
+     It works by re-scoping the theme variables for that subtree, so every
+     component inside inverts automatically — `text-fg` becomes dark text,
+     `bg-card` becomes white, `border-fg/10` becomes a subtle dark hairline.
+     No per-component overrides needed.
+     --------------------------------------------------------------------- */
+  .section-light {
+    --fg: 228 32% 13%;        /* dark text */
+    --card: 0 0% 100%;        /* white cards */
+    --surface: 210 20% 97%;   /* subtle fills */
+    --muted-foreground: 228 12% 42%;
+    --border: 228 15% 88%;
+    --input: 228 15% 85%;
+    --shadow: 228 25% 55%;
+    /* --brand-foreground stays dark: white on cyan is only ~2.3:1 contrast,
+       dark-on-cyan is legible. It should not flip with the section. */
+
+    background-color: #ffffff;
+    color: hsl(var(--fg));
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    /* stop anchor links hiding under the sticky navbar */
+    scroll-padding-top: 5.5rem;
+    background-color: hsl(var(--surface));
+  }
+
+  body {
+    color: hsl(var(--fg));
+    background-color: hsl(var(--surface));
+    /* Flat, uniform blue — no gradient wash, so every section reads as
+       exactly the same colour top to bottom.
+       To bring back a subtle glow, add something like:
+         background-image:
+           radial-gradient(ellipse 90% 55% at 50% -15%,
+                           hsl(var(--brand) / 0.10), transparent 62%);
+         background-repeat: no-repeat;
+         background-attachment: fixed; */
+    background-image: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  /* Visible focus ring for keyboard users — accessibility baseline */
+  :focus-visible {
+    outline: 2px solid hsl(var(--brand));
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Fluid type helpers — scale smoothly instead of jumping at breakpoints */
+  .text-fluid-display {
+    font-size: clamp(2.25rem, 1.2rem + 4.4vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .text-fluid-h2 {
+    font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Frosted sticky navbar. Falls back to a solid background where
+   backdrop-filter is unsupported, so text never loses contrast. */
+.glass-nav {
+  background-color: hsl(var(--surface) / 0.92);
+  border-bottom: 1px solid hsl(var(--fg) / 0.08);
+}
+
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .glass-nav {
+    background-color: hsl(var(--surface) / 0.7);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+  }
+}
+
+/* Native cursors throughout: arrow by default, pointer on anything clickable.
+   Tailwind's preflight already applies `cursor: pointer` to <button> and
+   [role="button"]; links get it from the browser. Clickable <div>s in the
+   sections carry an explicit `cursor-pointer` class. */
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes emergency-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--emergency) / 0.55); }
+  50%      { box-shadow: 0 0 0 12px hsl(var(--emergency) / 0); }
+}
+
+.animate-emergency-pulse {
+  animation: emergency-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Respect users who ask for reduced motion — required for accessibility.
+   Framer Motion reads this too via its reduced-motion support. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-marquee { animation: none !important; }
+}
